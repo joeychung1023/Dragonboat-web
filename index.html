@@ -1,0 +1,2190 @@
+龍舟隊報名網頁 index.html 完整程式碼與儲存步驟
+
+因為你依家右手邊開住嘅係呢份說明文件，我已經將最新完整嘅 index.html 程式碼直接放喺下面。你可以直接複製成段由 <!DOCTYPE html> 到 </html> 嘅內容，儲存為 index.html。
+
+儲存步驟（Windows / Mac）
+
+選取並複製下面 「最新完整 index.html 程式碼」 區塊入面，由 <!DOCTYPE html> 開始直到 </html> 結束嘅所有文字。
+
+打開電腦嘅記事本（Windows：Notepad；Mac：TextEdit，記得轉做「純文字」）。
+
+貼上內容後，按 另存新檔（Save As）：
+
+檔名填：index.html
+
+格式／存檔類型揀：All Files（所有檔案）
+
+編碼揀：UTF-8
+
+建議喺桌面建一個資料夾（例如 dragonboat-web），將啱啱存好嘅 index.html 放進去，之後拖去 https://app.netlify.com/drop 就可以拎到免登入公開 Link。
+
+最新完整 index.html 程式碼
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>龍舟隊練習報名及排船統計系統</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+        }
+        .fade-in {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- 頂部導航欄 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- 團隊 Logo 與名稱 -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0">
+                    <i data-lucide="waves" class="w-6 h-6"></i>
+                </div>
+                <div class="truncate">
+                    <h1 id="team-name-display" class="font-bold text-base sm:text-lg text-slate-900 leading-tight truncate">雷霆龍舟隊</h1>
+                </div>
+                <!-- 雲端同步狀態指示燈 -->
+                <span id="cloud-sync-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                    <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="cloud-sync-text">雲端連線中...</span>
+                </span>
+            </div>
+
+            <!-- 視角切換按鈕 (依權限分層顯示/進入領隊介面) -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+                    <button id="btn-role-member" onclick="switchRole('member')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-indigo-600 shadow-sm">
+                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                        <span>隊員報名</span>
+                    </button>
+                    <button id="btn-role-leader" onclick="switchRole('leader')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+                        <i data-lucide="shield" class="w-4 h-4"></i>
+                        <span>領隊管理 & 統計</span>
+                        <span id="leader-lock-badge" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-bold">領隊權限</span>
+                    </button>
+                </div>
+                <button id="btn-logout-account" onclick="logoutCurrentAccount()" class="hidden items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition-colors" title="登出目前電郵帳號">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">登出</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 全域提示訊息 Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ==================== 視角 1：隊員報名介面 ==================== -->
+        <section id="view-member" class="fade-in space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 mb-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span> 電郵帳號綁定・一人一帳號
+                        </span>
+                        <h2 id="member-welcome-heading" class="text-xl font-bold text-slate-900">你好！請使用你的電郵登入或登記</h2>
+                        <p id="member-welcome-desc" class="text-sm text-slate-500 mt-1">每位隊員使用自己的電郵綁定身份，系統只會使用你的帳號進行報名，無法誤用其他隊友身份。</p>
+                    </div>
+
+                    <div id="member-account-controls" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 min-w-[260px]"></div>
+                </div>
+
+                <div id="member-quick-stat" class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-sm"></div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="inline-flex bg-slate-200/70 p-1 rounded-xl border border-slate-200 self-start">
+                    <button id="member-tab-upcoming" onclick="switchMemberTimeTab('upcoming')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm">
+                        <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                        <span>即將舉行 (報名)</span>
+                        <span id="badge-member-upcoming-count" class="bg-indigo-100 text-indigo-700 text-xs px-2 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button id="member-tab-past" onclick="switchMemberTimeTab('past')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i data-lucide="history" class="w-4 h-4"></i>
+                        <span>過去紀錄 (唯讀)</span>
+                        <span id="badge-member-past-count" class="bg-slate-300/70 text-slate-700 text-xs px-2 py-0.5 rounded-full">0</span>
+                    </button>
+                </div>
+                <span class="text-xs text-slate-400 flex items-center gap-1">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i> 系統基準日期：<span id="today-date-label" class="font-medium text-slate-600"></span>
+                </span>
+            </div>
+
+            <div>
+                <div id="member-sessions-list" class="space-y-4"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 視角 2：領隊管理 & 統計介面 ==================== -->
+        <section id="view-leader" class="hidden fade-in space-y-6">
+            <div id="leader-permission-gate" class="hidden bg-white rounded-2xl p-8 border border-slate-200/90 shadow-sm text-center max-w-lg mx-auto my-6 space-y-4">
+                <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                    <i data-lucide="shield-alert" class="w-7 h-7"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">領隊管理介面受權限保護</h3>
+                    <p id="leader-gate-desc" class="text-sm text-slate-500 mt-1">只有已獲授權的領隊電郵帳號才能管理活動、修改出席名單、管理隊員權限及匯出報表。</p>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                    <button onclick="openEmailAuthModal('login')" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm transition-colors">
+                        <i data-lucide="mail" class="w-4 h-4"></i>
+                        <span>使用領隊電郵登入</span>
+                    </button>
+                    <button onclick="switchRole('member')" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl transition-colors">
+                        <span>返回隊員報名</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="leader-authorized-content" class="space-y-6">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="leader-kpi-cards"></div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl self-start">
+                        <button id="tab-leader-sessions" onclick="switchLeaderTab('sessions')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all bg-white text-indigo-600 shadow-sm">
+                            練習名單與排船
+                        </button>
+                        <button id="tab-leader-stats" onclick="switchLeaderTab('stats')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+                            隊員出席率總覽
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 self-end sm:self-auto">
+                        <button onclick="openEditTeamNameModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-xl transition-colors">
+                            <i data-lucide="pen-line" class="w-4 h-4"></i>
+                            <span>更改隊名</span>
+                        </button>
+                        <button onclick="openEmailAuthModal('register')" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-xl transition-colors">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>新增隊員</span>
+                        </button>
+                        <button onclick="openNewSessionModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm shadow-indigo-200 transition-colors">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>新增練習 / 活動</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="leader-panel-sessions" class="space-y-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/80 self-start">
+                            <button id="leader-time-upcoming" onclick="switchLeaderTimeTab('upcoming')" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm">
+                                <span>即將舉行</span>
+                                <span id="badge-leader-upcoming-count" class="bg-indigo-100 text-indigo-700 text-xs px-2 py-0.2 rounded-full">0</span>
+                            </button>
+                            <button id="leader-time-past" onclick="switchLeaderTimeTab('past')" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                                <span>過去活動 (可補改)</span>
+                                <span id="badge-leader-past-count" class="bg-slate-200 text-slate-700 text-xs px-2 py-0.2 rounded-full">0</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-auto">
+                            <button onclick="toggleAllLeaderSessions(true)" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                                <i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i>
+                                <span>全部展開</span>
+                            </button>
+                            <button onclick="toggleAllLeaderSessions(false)" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                                <i data-lucide="chevrons-up" class="w-3.5 h-3.5"></i>
+                                <span>全部收起</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="leader-sessions-container" class="space-y-4"></div>
+                </div>
+
+                <div id="leader-panel-stats" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">隊員出席率排行榜 & 龍舟位置總覽</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">點擊下方類別按鈕切換統計範圍，或編輯隊員男女及左手/右手位置</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5" id="stats-category-filters"></div>
+                            <button type="button" onclick="exportAttendanceToExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors">
+                                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                                <span>匯出 Excel</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3.5 px-4">排名</th>
+                                    <th class="py-3.5 px-4">隊員 / 性別 / 位置</th>
+                                    <th class="py-3.5 px-4 text-center" id="stats-col-count-header">已出席 / 總場次</th>
+                                    <th class="py-3.5 px-4 text-center hidden md:table-cell">分類出席率 (練 / 賽 / 活)</th>
+                                    <th class="py-3.5 px-4 w-1/4" id="stats-col-rate-header">綜合出席率</th>
+                                    <th class="py-3.5 px-4 text-right">管理</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stats-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 0. 隊員電郵登入 / 登記視窗 -->
+    <div id="modal-email-auth" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="email-auth-modal-title" class="text-lg font-bold text-slate-900">隊員電郵登入</h3>
+                <button onclick="closeModal('modal-email-auth')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-4 border border-slate-200/80">
+                <button type="button" id="btn-auth-tab-login" onclick="switchEmailAuthMode('login')" class="py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm">
+                    已有電郵登入
+                </button>
+                <button type="button" id="btn-auth-tab-register" onclick="switchEmailAuthMode('register')" class="py-2 px-3 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+                    新隊員電郵登記
+                </button>
+            </div>
+
+            <form id="form-email-login" onsubmit="handleEmailLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">你的登記電郵 *</label>
+                    <input type="email" id="input-login-email" required placeholder="例如：captain@dragonboat.hk" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1">登入後只會綁定你自己的隊員身份，不能切換至其他隊友。</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-email-auth')" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm">登入並鎖定身份</button>
+                </div>
+            </form>
+
+            <form id="form-email-register" onsubmit="handleEmailRegister(event)" class="hidden space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">隊員姓名 / 暱稱 *</label>
+                    <input type="text" id="input-reg-name" required placeholder="例如：陳大文" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">個人電郵地址 *</label>
+                    <input type="email" id="input-reg-email" required placeholder="例如：taiwan@example.com" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1">每個電郵只會對應一位隊員帳號，下次用此電郵即可登入。</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">性別 *</label>
+                        <select id="input-reg-gender" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="M">男 (M)</option>
+                            <option value="F">女 (F)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">划槳位置 *</label>
+                        <select id="input-reg-position" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="left">左手 (左槳)</option>
+                            <option value="right">右手 (右槳)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3">
+                    <label class="block text-xs font-semibold text-amber-900 mb-1">登記身份 / 領隊確認 (選填)</label>
+                    <select id="input-reg-role" onchange="toggleLeaderCodeInput()" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none">
+                        <option value="member">一般隊員</option>
+                        <option value="leader">領隊 / 管理員 (需輸入領隊識別碼)</option>
+                    </select>
+                    <div id="block-leader-passcode" class="hidden mt-2.5">
+                        <input type="text" id="input-reg-leader-code" placeholder="輸入領隊識別碼 (預設：CAPTAIN2026)" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-amber-500 outline-none">
+                        <p class="text-[11px] text-amber-800 mt-1">首次設定或使用預設識別碼 <strong>CAPTAIN2026</strong> 即可登記為領隊。</p>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-email-auth')" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm">完成登記並登入</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 1. 領隊更改龍舟隊名稱視窗 -->
+    <div id="modal-edit-team-name" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">更改龍舟隊名稱</h3>
+                <button onclick="closeModal('modal-edit-team-name')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleUpdateTeamName(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">新的龍舟隊名稱 *</label>
+                    <input type="text" id="input-team-name" required placeholder="例如：乘風破浪龍舟隊" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1">儲存後會即時更新頂部隊名並同步至全隊裝置。</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-edit-team-name')" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm">儲存隊名</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. 新增練習 / 活動視窗 -->
+    <div id="modal-new-session" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl fade-in max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">新增練習 / 活動</h3>
+                <button onclick="closeModal('modal-new-session')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-4 border border-slate-200/80">
+                <button type="button" id="btn-mode-single" onclick="switchSessionCreateMode('single')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="calendar" class="w-4 h-4"></i> 單次場次
+                </button>
+                <button type="button" id="btn-mode-recurring" onclick="switchSessionCreateMode('recurring')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+                    <i data-lucide="repeat" class="w-4 h-4"></i> 定期例行 (批量)
+                </button>
+            </div>
+
+            <form onsubmit="handleCreateSession(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">活動類型 *</label>
+                    <div class="grid grid-cols-4 gap-2" id="session-category-selector">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="session-category" value="practice" checked onchange="handleCategoryChange('practice')" class="peer sr-only">
+                            <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 transition-all">練習</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="session-category" value="match" onchange="handleCategoryChange('match')" class="peer sr-only">
+                            <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition-all">比賽</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="session-category" value="event" onchange="handleCategoryChange('event')" class="peer sr-only">
+                            <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-700 transition-all">活動</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="session-category" value="other" onchange="handleCategoryChange('other')" class="peer sr-only">
+                            <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-slate-100 peer-checked:border-slate-500 peer-checked:text-slate-800 transition-all">其他</div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">活動標題 *</label>
+                    <input type="text" id="input-session-title" required placeholder="例如：每週三晚間水上練習 / 沙田龍舟賽" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div id="block-single-date">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">日期 *</label>
+                    <input type="date" id="input-session-date" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div id="block-recurring-date" class="hidden space-y-3 bg-indigo-50/60 p-3.5 rounded-xl border border-indigo-100">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">開始日期 *</label>
+                            <input type="date" id="input-rec-start" value="2027-03-01" onchange="updateRecurringPreview()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">結束日期 *</label>
+                            <input type="date" id="input-rec-end" value="2027-10-31" onchange="updateRecurringPreview()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">每逢星期幾 *</label>
+                        <select id="input-rec-weekday" onchange="updateRecurringPreview()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-medium">
+                            <option value="1">逢星期一</option>
+                            <option value="2">逢星期二</option>
+                            <option value="3" selected>逢星期三</option>
+                            <option value="4">逢星期四</option>
+                            <option value="5">逢星期五</option>
+                            <option value="6">逢星期六</option>
+                            <option value="0">逢星期日</option>
+                        </select>
+                    </div>
+                    <div id="recurring-preview-banner" class="text-xs text-indigo-800 bg-indigo-100/80 px-3 py-2 rounded-lg flex items-center gap-2 font-medium">
+                        <i data-lucide="info" class="w-4 h-4 shrink-0 text-indigo-600"></i>
+                        <span id="recurring-preview-text">預計建立 35 場練習</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">開放船隻數量 (正選名額上限) *</label>
+                    <select id="input-session-boats" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <option value="1">1 條船 (正選上限 24 人，第 25 人起為後補)</option>
+                        <option value="2">2 條船 (正選上限 48 人，第 49 人起為後補)</option>
+                        <option value="0">沒有限制 (不設後補，適合比賽、聚餐或大型活動)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">時間 *</label>
+                        <input type="text" id="input-session-time" required value="19:30 - 21:30" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">地點 *</label>
+                        <input type="text" id="input-session-location" required value="沙田城門河水上活動中心" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">練習重點 / 備註</label>
+                    <textarea id="input-session-desc" rows="2" placeholder="例如：200米衝刺配速練習，請提早15分鐘熱身" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-new-session')" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                    <button type="submit" id="btn-submit-session" class="px-5 py-2.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm">發布練習</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. 領隊修改隊員資料視窗 -->
+    <div id="modal-edit-member" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">編輯隊員與權限</h3>
+                <button onclick="closeModal('modal-edit-member')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleEditMemberSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">隊員姓名 / 暱稱 *</label>
+                    <input type="text" id="input-edit-member-name" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">綁定電郵 *</label>
+                    <input type="email" id="input-edit-member-email" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">性別 *</label>
+                        <select id="input-edit-member-gender" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="M">男 (M)</option>
+                            <option value="F">女 (F)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">划槳位置 *</label>
+                        <select id="input-edit-member-position" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="left">左手 (左槳)</option>
+                            <option value="right">右手 (右槳)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3">
+                    <label class="block text-xs font-semibold text-amber-900 mb-1">系統權限層級</label>
+                    <select id="input-edit-member-role" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none">
+                        <option value="member">一般隊員 (只可自己報名/請假)</option>
+                        <option value="leader">領隊 / 管理員 (可管理活動、名單、隊員及匯出)</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-edit-member')" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm">儲存更改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. 領隊補改隊員備註視窗 -->
+    <div id="modal-leader-note" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-slate-900">修改隊員備註</h3>
+                <button onclick="closeModal('modal-leader-note')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p id="leader-note-target" class="text-xs text-slate-500 mb-3"></p>
+            <input type="text" id="input-leader-note" placeholder="輸入備註 (留空則清除備註)" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('modal-leader-note')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                <button onclick="submitLeaderNote()" class="px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl">更新備註</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 自訂確認刪除視窗 -->
+    <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl fade-in">
+            <div class="w-11 h-11 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-1">確認刪除？</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('modal-confirm')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                <button id="btn-confirm-action" class="px-4 py-2 text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-sm">確定刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隊員報名 / 修改備註視窗 -->
+    <div id="modal-rsvp" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="rsvp-modal-title" class="text-lg font-bold text-slate-900">登記出席狀態</h3>
+                <button onclick="closeModal('modal-rsvp')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p id="rsvp-session-info" class="text-sm text-slate-600 bg-slate-50 p-3 rounded-xl mb-4 border border-slate-100"></p>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">備註留言 (選填)</label>
+                    <input type="text" id="rsvp-note-input" placeholder="例如：會遲15分鐘到、腳傷只做熱身..." class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button onclick="submitRsvp('attending')" class="flex items-center justify-center gap-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl text-sm transition-colors shadow-sm">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i> 確認出席
+                    </button>
+                    <button onclick="submitRsvp('absent')" class="flex items-center justify-center gap-2 py-3 px-4 bg-rose-500 hover:bg-rose-600 text-white font-medium rounded-xl text-sm transition-colors shadow-sm">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i> 登記請假
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const TODAY_STR = '2026-12-09';
+        const BOAT_CAPACITY = 24;
+        const STORAGE_ACCOUNT_EMAIL_KEY = 'dragonboat_logged_in_email';
+        const LEADER_PASSCODE = 'CAPTAIN2026';
+
+        const CATEGORY_CONFIG = {
+            practice: { label: '練習', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+            match: { label: '比賽', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' },
+            event: { label: '活動', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
+            other: { label: '其他', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' }
+        };
+
+        const GENDER_CONFIG = {
+            M: { label: '男', badgeClass: 'bg-blue-50 text-blue-700 border-blue-200' },
+            F: { label: '女', badgeClass: 'bg-pink-50 text-pink-700 border-pink-200' }
+        };
+
+        const POSITION_CONFIG = {
+            left: { label: '左手', short: '左', badgeClass: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
+            right: { label: '右手', short: '右', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200' }
+        };
+
+        const hasFirebaseConfig = typeof __firebase_config !== 'undefined' && Boolean(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'default-dragonboat-app';
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let teamDocRef = null;
+        let saveDebounceTimer = null;
+        let isApplyingRemoteState = false;
+
+        const state = {
+            teamName: '雷霆龍舟隊',
+            currentRole: 'member',
+            currentLeaderTab: 'sessions',
+            memberTimeTab: 'upcoming',
+            leaderTimeTab: 'upcoming',
+            expandedLeaderSessionIds: ['s3', 's4'],
+            sessionCreateMode: 'single',
+            statsCategoryFilter: 'all',
+            loggedInEmail: '',
+            currentMemberId: '',
+            activeRsvpSessionId: null,
+            editingMemberId: null,
+            leaderNoteTarget: null,
+            confirmCallback: null,
+            members: [
+                { id: 'm1', name: '阿明 (隊長)', email: 'captain@dragonboat.hk', role: 'leader', gender: 'M', position: 'left' },
+                { id: 'm2', name: '小美', email: 'may@dragonboat.hk', role: 'member', gender: 'F', position: 'right' },
+                { id: 'm3', name: '阿傑', email: 'kit@dragonboat.hk', role: 'member', gender: 'M', position: 'right' },
+                { id: 'm4', name: '詩雅', email: 'sze@dragonboat.hk', role: 'member', gender: 'F', position: 'left' }
+            ],
+            sessions: [
+                {
+                    id: 's1', category: 'practice', boats: 1, title: '季前體能與划槳基礎練習',
+                    date: '2026-12-02', time: '19:30 - 21:30', location: '沙田城門河水上活動中心',
+                    description: '核心力量與基本划槳姿勢修正',
+                    responses: {
+                        m1: { status: 'attending', note: '', timestamp: 1733130000000 },
+                        m2: { status: 'attending', note: '', timestamp: 1733130200000 },
+                        m4: { status: 'attending', note: '', timestamp: 1733130500000 }
+                    }
+                },
+                {
+                    id: 's2', category: 'event', boats: 0, title: '季尾隊員聚餐交流晚宴',
+                    date: '2026-12-06', time: '19:00 - 22:00', location: '尖沙咀海景餐廳',
+                    description: '全隊聚餐，歡迎帶同親友',
+                    responses: {
+                        m1: { status: 'attending', note: '', timestamp: 1733480000000 },
+                        m2: { status: 'attending', note: '準時出席', timestamp: 1733480100000 },
+                        m3: { status: 'attending', note: '', timestamp: 1733480200000 }
+                    }
+                },
+                {
+                    id: 's3', category: 'practice', boats: 1, title: '本週常規水上划槳訓練',
+                    date: '2026-12-16', time: '19:30 - 21:30', location: '沙田城門河水上活動中心',
+                    description: '500米直道配速與起航訓練，請提早15分鐘熱身',
+                    responses: {
+                        m1: { status: 'attending', note: '', timestamp: 1734340000000 },
+                        m2: { status: 'attending', note: '會遲10分鐘到', timestamp: 1734340500000 }
+                    }
+                },
+                {
+                    id: 's4', category: 'match', boats: 0, title: '冬季龍舟邀請賽',
+                    date: '2026-12-20', time: '08:00 - 17:00', location: '香港仔海濱公園',
+                    description: '全隊集合報到，請攜帶隊衣及防曬裝備',
+                    responses: {
+                        m1: { status: 'attending', note: '', timestamp: 1734680000000 },
+                        m3: { status: 'attending', note: '', timestamp: 1734680200000 },
+                        m4: { status: 'attending', note: '', timestamp: 1734680400000 }
+                    }
+                }
+            ]
+        };
+
+        function saveLoggedInEmail(email) {
+            const cleanEmail = (email || '').trim().toLowerCase();
+            state.loggedInEmail = cleanEmail;
+            if (cleanEmail) {
+                const matched = state.members.find(m => (m.email || '').toLowerCase() === cleanEmail);
+                state.currentMemberId = matched ? matched.id : '';
+            } else {
+                state.currentMemberId = '';
+            }
+            try {
+                if (cleanEmail) {
+                    window.localStorage.setItem(STORAGE_ACCOUNT_EMAIL_KEY, cleanEmail);
+                } else {
+                    window.localStorage.removeItem(STORAGE_ACCOUNT_EMAIL_KEY);
+                }
+            } catch (err) {}
+        }
+
+        function loadLoggedInEmail() {
+            try {
+                return (window.localStorage.getItem(STORAGE_ACCOUNT_EMAIL_KEY) || '').trim().toLowerCase();
+            } catch (err) {
+                return '';
+            }
+        }
+
+        function getCurrentAccount() {
+            if (!state.loggedInEmail) return null;
+            return state.members.find(m => (m.email || '').toLowerCase() === state.loggedInEmail) || null;
+        }
+
+        function isCurrentUserLeader() {
+            const acc = getCurrentAccount();
+            return Boolean(acc && acc.role === 'leader');
+        }
+
+        function openEmailAuthModal(mode = 'login') {
+            switchEmailAuthMode(mode);
+            const loginInput = document.getElementById('input-login-email');
+            if (loginInput && state.loggedInEmail) {
+                loginInput.value = state.loggedInEmail;
+            }
+            document.getElementById('modal-email-auth').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function switchEmailAuthMode(mode) {
+            const btnLogin = document.getElementById('btn-auth-tab-login');
+            const btnReg = document.getElementById('btn-auth-tab-register');
+            const formLogin = document.getElementById('form-email-login');
+            const formReg = document.getElementById('form-email-register');
+            const titleEl = document.getElementById('email-auth-modal-title');
+
+            if (mode === 'login') {
+                btnLogin.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+                btnReg.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+                formLogin.classList.remove('hidden');
+                formReg.classList.add('hidden');
+                titleEl.textContent = '隊員電郵登入';
+            } else {
+                btnReg.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+                btnLogin.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+                formReg.classList.remove('hidden');
+                formLogin.classList.add('hidden');
+                titleEl.textContent = '新隊員電郵登記';
+                const roleSelect = document.getElementById('input-reg-role');
+                if (roleSelect) roleSelect.value = 'member';
+                toggleLeaderCodeInput();
+            }
+        }
+
+        function toggleLeaderCodeInput() {
+            const roleSelect = document.getElementById('input-reg-role');
+            const blockCode = document.getElementById('block-leader-passcode');
+            if (!roleSelect || !blockCode) return;
+            if (roleSelect.value === 'leader') {
+                blockCode.classList.remove('hidden');
+            } else {
+                blockCode.classList.add('hidden');
+            }
+        }
+
+        function handleEmailLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('input-login-email').value.trim().toLowerCase();
+            if (!email) return;
+
+            const matchedMember = state.members.find(m => (m.email || '').toLowerCase() === email);
+            if (!matchedMember) {
+                showToast('此電郵尚未登記為隊員，請先切換至「新隊員電郵登記」');
+                return;
+            }
+
+            saveLoggedInEmail(email);
+            closeModal('modal-email-auth');
+            showToast(`歡迎回來，${matchedMember.name}！已綁定你的帳號`);
+            renderAll();
+        }
+
+        function handleEmailRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('input-reg-name').value.trim();
+            const email = document.getElementById('input-reg-email').value.trim().toLowerCase();
+            const gender = document.getElementById('input-reg-gender').value;
+            const position = document.getElementById('input-reg-position').value;
+            const selectedRole = document.getElementById('input-reg-role')?.value === 'leader' ? 'leader' : 'member';
+            const leaderCode = (document.getElementById('input-reg-leader-code')?.value || '').trim();
+
+            if (!name || !email) return;
+
+            let finalRole = 'member';
+            if (selectedRole === 'leader') {
+                if (leaderCode.toUpperCase() !== LEADER_PASSCODE) {
+                    showToast('領隊識別碼不正確，未能登記為領隊（預設識別碼：CAPTAIN2026）');
+                    return;
+                }
+                finalRole = 'leader';
+            }
+
+            const existingMember = state.members.find(m => (m.email || '').toLowerCase() === email);
+            if (existingMember) {
+                if (finalRole === 'leader' && existingMember.role !== 'leader') {
+                    existingMember.role = 'leader';
+                    showToast(`已將「${existingMember.name}」升級為領隊並為你登入`);
+                    saveLoggedInEmail(email);
+                    closeModal('modal-email-auth');
+                    renderAll();
+                    scheduleCloudSync(false);
+                    return;
+                }
+                saveLoggedInEmail(email);
+                closeModal('modal-email-auth');
+                showToast(`此電郵已綁定「${existingMember.name}」，已為你登入`);
+                renderAll();
+                return;
+            }
+
+            const newMember = {
+                id: 'm_' + Date.now(),
+                name,
+                email,
+                role: finalRole,
+                gender,
+                position
+            };
+
+            state.members.push(newMember);
+            saveLoggedInEmail(email);
+            closeModal('modal-email-auth');
+            showToast(finalRole === 'leader' ? `領隊登記成功！歡迎 ${name}` : `登記成功！歡迎 ${name} 加入龍舟隊`);
+            renderAll();
+            scheduleCloudSync(false);
+        }
+
+        function logoutCurrentAccount() {
+            saveLoggedInEmail('');
+            if (state.currentRole === 'leader') {
+                state.currentRole = 'member';
+            }
+            showToast('已登出目前電郵帳號');
+            renderAll();
+        }
+
+        function ensureMemberLoggedInForAction() {
+            const acc = getCurrentAccount();
+            if (!acc) {
+                showToast('請先用你的電郵登入或登記，才可進行報名或請假');
+                openEmailAuthModal('login');
+                return false;
+            }
+            return true;
+        }
+
+        async function initCloudSync() {
+            if (!hasFirebaseConfig) {
+                setCloudSyncStatus('local', '本機模式 (無雲端設定)');
+                return;
+            }
+            try {
+                setCloudSyncStatus('syncing', '連接雲端...');
+                const firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                if (!currentUser) {
+                    setCloudSyncStatus('error', '未完成雲端驗證');
+                    return;
+                }
+                teamDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'dragonboat_team_state', 'team_state');
+                subscribeToCloudTeamState();
+            } catch (err) {
+                console.error('初始化雲端同步失敗：', err);
+                setCloudSyncStatus('error', '雲端連線失敗');
+            }
+        }
+
+        function isSessionPast(dateStr) {
+            if (!dateStr) return false;
+            return dateStr < TODAY_STR;
+        }
+
+        function getSessionCapacity(session) {
+            const boats = session && session.boats !== undefined ? Number(session.boats) : 1;
+            if (boats === 0) return Infinity;
+            return Math.max(1, boats) * BOAT_CAPACITY;
+        }
+
+        function getQuotaLabel(session) {
+            const boats = session && session.boats !== undefined ? Number(session.boats) : 1;
+            if (boats === 0) return '沒有上限';
+            return `開放 ${boats} 條船`;
+        }
+
+        function getSortedAttendingMembers(session) {
+            const responses = session && session.responses ? session.responses : {};
+            const attendingEntries = [];
+            Object.keys(responses).forEach(memberId => {
+                const resp = responses[memberId];
+                if (resp && resp.status === 'attending') {
+                    const member = state.members.find(m => m.id === memberId);
+                    if (member) {
+                        attendingEntries.push({
+                            ...member,
+                            note: resp.note || '',
+                            timestamp: typeof resp.timestamp === 'number' ? resp.timestamp : 0
+                        });
+                    }
+                }
+            });
+            attendingEntries.sort((a, b) => a.timestamp - b.timestamp);
+            return attendingEntries;
+        }
+
+        function formatSignupTime(ts) {
+            if (!ts) return '已登記';
+            const d = new Date(ts);
+            if (isNaN(d.getTime())) return '已登記';
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${mm}/${dd} ${hh}:${min}`;
+        }
+
+        function renderMemberBadgesHtml(member, compact = false) {
+            const g = GENDER_CONFIG[member.gender === 'F' ? 'F' : 'M'];
+            const p = POSITION_CONFIG[member.position === 'right' ? 'right' : 'left'];
+            const sizeClass = compact ? 'text-[10px] px-1.5 py-0.2' : 'text-[11px] px-2 py-0.5';
+            const posText = compact ? p.short : p.label;
+            return `
+                <span class="inline-flex items-center rounded border font-bold ${sizeClass} ${g.badgeClass}">${g.label}</span>
+                <span class="inline-flex items-center rounded border font-bold ${sizeClass} ${p.badgeClass}">${posText}</span>
+            `;
+        }
+
+        function setCloudSyncStatus(status, customText) {
+            const badge = document.getElementById('cloud-sync-badge');
+            const dot = document.getElementById('cloud-sync-dot');
+            const textEl = document.getElementById('cloud-sync-text');
+            if (!badge || !dot || !textEl) return;
+
+            badge.classList.remove('hidden');
+            if (status === 'synced') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                textEl.textContent = customText || '雲端已同步';
+            } else if (status === 'syncing') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0';
+                dot.className = 'w-2 h-2 rounded-full bg-indigo-500 animate-ping';
+                textEl.textContent = customText || '同步中...';
+            } else if (status === 'local') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0';
+                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                textEl.textContent = customText || '本機模式';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 shrink-0';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                textEl.textContent = customText || '雲端連線異常';
+            }
+        }
+
+        async function pushTeamStateToCloud(showSyncToast = false) {
+            if (!teamDocRef || !currentUser || isApplyingRemoteState) return;
+            try {
+                setCloudSyncStatus('syncing', '正在同步...');
+                const payload = {
+                    teamName: state.teamName,
+                    members: state.members,
+                    sessions: state.sessions,
+                    updatedAt: Date.now(),
+                    updatedBy: currentUser.uid
+                };
+                await setDoc(teamDocRef, payload, { merge: false });
+                setCloudSyncStatus('synced', '雲端已同步');
+                if (showSyncToast) {
+                    showToast('已同步至雲端，全隊可即時查看');
+                }
+            } catch (err) {
+                console.error('推送雲端資料失敗：', err);
+                setCloudSyncStatus('error', '同步失敗，稍後重試');
+            }
+        }
+
+        function scheduleCloudSync(showSyncToast = false) {
+            if (!teamDocRef || !currentUser || isApplyingRemoteState) return;
+            clearTimeout(saveDebounceTimer);
+            setCloudSyncStatus('syncing', '準備同步...');
+            saveDebounceTimer = setTimeout(() => {
+                pushTeamStateToCloud(showSyncToast);
+            }, 180);
+        }
+
+        function subscribeToCloudTeamState() {
+            if (!teamDocRef || !currentUser) return;
+            onSnapshot(
+                teamDocRef,
+                (snapshot) => {
+                    if (!currentUser) return;
+                    if (!snapshot.exists()) {
+                        pushTeamStateToCloud(false);
+                        return;
+                    }
+                    const remoteData = snapshot.data() || {};
+                    isApplyingRemoteState = true;
+                    try {
+                        if (typeof remoteData.teamName === 'string' && remoteData.teamName.trim()) {
+                            state.teamName = remoteData.teamName.trim();
+                        }
+                        if (Array.isArray(remoteData.members)) {
+                            state.members = remoteData.members;
+                        }
+                        if (Array.isArray(remoteData.sessions)) {
+                            state.sessions = remoteData.sessions.map(s => ({
+                                ...s,
+                                responses: s && typeof s.responses === 'object' && s.responses !== null ? s.responses : {}
+                            }));
+                        }
+                        const savedEmail = loadLoggedInEmail();
+                        if (savedEmail && state.members.some(m => (m.email || '').toLowerCase() === savedEmail)) {
+                            saveLoggedInEmail(savedEmail);
+                        } else if (state.loggedInEmail && !state.members.some(m => (m.email || '').toLowerCase() === state.loggedInEmail)) {
+                            saveLoggedInEmail('');
+                        }
+                        renderAll();
+                        setCloudSyncStatus('synced', '雲端即時同步中');
+                    } finally {
+                        isApplyingRemoteState = false;
+                    }
+                },
+                (err) => {
+                    console.error('雲端即時同步監聽發生錯誤：', err);
+                    setCloudSyncStatus('error', '即時同步中斷');
+                }
+            );
+        }
+
+        function switchRole(role) {
+            if (role === 'leader' && !isCurrentUserLeader()) {
+                state.currentRole = 'leader';
+                showToast('此介面僅限已授權的領隊帳號使用');
+                renderAll();
+                return;
+            }
+            state.currentRole = role;
+            renderAll();
+        }
+
+        function renderAll() {
+            try {
+                document.getElementById('team-name-display').textContent = state.teamName;
+                const currentAcc = getCurrentAccount();
+                const isLeader = isCurrentUserLeader();
+                const logoutBtn = document.getElementById('btn-logout-account');
+                const leaderLockBadge = document.getElementById('leader-lock-badge');
+
+                if (logoutBtn) {
+                    logoutBtn.classList.toggle('hidden', !currentAcc);
+                    logoutBtn.classList.toggle('inline-flex', Boolean(currentAcc));
+                }
+                if (leaderLockBadge) {
+                    leaderLockBadge.classList.toggle('hidden', isLeader);
+                }
+
+                const viewMember = document.getElementById('view-member');
+                const viewLeader = document.getElementById('view-leader');
+                const leaderGate = document.getElementById('leader-permission-gate');
+                const leaderContent = document.getElementById('leader-authorized-content');
+                const btnMember = document.getElementById('btn-role-member');
+                const btnLeader = document.getElementById('btn-role-leader');
+
+                if (state.currentRole === 'leader') {
+                    viewMember.classList.add('hidden');
+                    viewLeader.classList.remove('hidden');
+                    btnLeader.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-indigo-600 shadow-sm';
+                    btnMember.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
+
+                    if (isLeader) {
+                        leaderGate.classList.add('hidden');
+                        leaderContent.classList.remove('hidden');
+                    } else {
+                        leaderGate.classList.remove('hidden');
+                        leaderContent.classList.add('hidden');
+                        const gateDesc = document.getElementById('leader-gate-desc');
+                        if (gateDesc) {
+                            gateDesc.textContent = currentAcc
+                                ? `你目前以一般隊員帳號（${currentAcc.name}）登入，沒有領隊管理權限。請改用領隊電郵登入。`
+                                : '只有已獲授權的領隊電郵帳號才能管理活動、修改出席名單、管理隊員權限及匯出報表。';
+                        }
+                    }
+                } else {
+                    viewMember.classList.remove('hidden');
+                    viewLeader.classList.add('hidden');
+                    btnMember.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-indigo-600 shadow-sm';
+                    btnLeader.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
+                }
+
+                renderMemberAccountHeader();
+                renderMemberView();
+                if (isLeader) {
+                    renderLeaderKpis();
+                    renderLeaderSessionsView();
+                    renderLeaderStatsView();
+                }
+
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (err) {
+                console.error('渲染畫面時發生錯誤：', err);
+            }
+        }
+
+        function initApp() {
+            document.getElementById('input-session-date').value = '2026-12-30';
+            document.getElementById('today-date-label').textContent = TODAY_STR;
+            const savedEmail = loadLoggedInEmail();
+            if (savedEmail && state.members.some(m => (m.email || '').toLowerCase() === savedEmail)) {
+                saveLoggedInEmail(savedEmail);
+            }
+            renderAll();
+            initCloudSync();
+        }
+
+        function switchMemberTimeTab(tab) {
+            state.memberTimeTab = tab;
+            const btnUpcoming = document.getElementById('member-tab-upcoming');
+            const btnPast = document.getElementById('member-tab-past');
+            if (tab === 'upcoming') {
+                btnUpcoming.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+                btnPast.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+            } else {
+                btnPast.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+                btnUpcoming.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+            }
+            renderMemberView();
+            lucide.createIcons();
+        }
+
+        function switchLeaderTimeTab(tab) {
+            state.leaderTimeTab = tab;
+            const btnUpcoming = document.getElementById('leader-time-upcoming');
+            const btnPast = document.getElementById('leader-time-past');
+            if (tab === 'upcoming') {
+                btnUpcoming.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+                btnPast.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+            } else {
+                btnPast.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+                btnUpcoming.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+            }
+            renderLeaderSessionsView();
+            lucide.createIcons();
+        }
+
+        function toggleLeaderSessionExpand(sessionId) {
+            const idx = state.expandedLeaderSessionIds.indexOf(sessionId);
+            if (idx > -1) {
+                state.expandedLeaderSessionIds.splice(idx, 1);
+            } else {
+                state.expandedLeaderSessionIds.push(sessionId);
+            }
+            renderLeaderSessionsView();
+            lucide.createIcons();
+        }
+
+        function toggleAllLeaderSessions(expandAll) {
+            const isPastTab = state.leaderTimeTab === 'past';
+            const targetSessions = state.sessions.filter(s => isSessionPast(s.date) === isPastTab);
+            if (expandAll) {
+                targetSessions.forEach(s => {
+                    if (!state.expandedLeaderSessionIds.includes(s.id)) {
+                        state.expandedLeaderSessionIds.push(s.id);
+                    }
+                });
+            } else {
+                const targetIds = new Set(targetSessions.map(s => s.id));
+                state.expandedLeaderSessionIds = state.expandedLeaderSessionIds.filter(id => !targetIds.has(id));
+            }
+            renderLeaderSessionsView();
+            lucide.createIcons();
+        }
+
+        function switchLeaderTab(tab) {
+            state.currentLeaderTab = tab;
+            const tabSessions = document.getElementById('tab-leader-sessions');
+            const tabStats = document.getElementById('tab-leader-stats');
+            const panelSessions = document.getElementById('leader-panel-sessions');
+            const panelStats = document.getElementById('leader-panel-stats');
+            if (tab === 'sessions') {
+                tabSessions.className = 'px-4 py-2 rounded-lg text-sm font-medium transition-all bg-white text-indigo-600 shadow-sm';
+                tabStats.className = 'px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
+                panelSessions.classList.remove('hidden');
+                panelStats.classList.add('hidden');
+            } else {
+                tabStats.className = 'px-4 py-2 rounded-lg text-sm font-medium transition-all bg-white text-indigo-600 shadow-sm';
+                tabSessions.className = 'px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
+                panelStats.classList.remove('hidden');
+                panelSessions.classList.add('hidden');
+            }
+            renderAll();
+        }
+
+        function renderMemberAccountHeader() {
+            const controlsEl = document.getElementById('member-account-controls');
+            const headingEl = document.getElementById('member-welcome-heading');
+            const acc = getCurrentAccount();
+
+            if (!acc) {
+                headingEl.textContent = '你好！請使用你的電郵登入或登記';
+                controlsEl.innerHTML = `
+                    <button onclick="openEmailAuthModal('login')" class="inline-flex items-center justify-center gap-1.5 px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors">
+                        <i data-lucide="mail" class="w-4 h-4"></i>
+                        <span>電郵登入</span>
+                    </button>
+                    <button onclick="openEmailAuthModal('register')" class="inline-flex items-center justify-center gap-1.5 px-4 py-3 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium rounded-xl transition-colors">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>新隊員登記</span>
+                    </button>
+                `;
+                return;
+            }
+
+            headingEl.textContent = `你好，${acc.name}！`;
+            controlsEl.innerHTML = `
+                <div class="flex items-center gap-2.5 bg-indigo-50/90 border border-indigo-200 px-3.5 py-2.5 rounded-xl">
+                    <i data-lucide="lock" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-indigo-950 truncate">${acc.name} ${acc.role === 'leader' ? '(領隊)' : '(隊員)'}</div>
+                        <div class="text-[11px] text-indigo-700 truncate">${acc.email}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function calculateMemberStats(memberId, categoryFilter = 'all') {
+            const filteredSessions = categoryFilter === 'all'
+                ? state.sessions
+                : state.sessions.filter(s => (s.category || 'practice') === categoryFilter);
+            const total = filteredSessions.length;
+            if (total === 0) return { attended: 0, total: 0, rate: 0 };
+            let attended = 0;
+            filteredSessions.forEach(s => {
+                const resp = s.responses[memberId];
+                if (resp && resp.status === 'attending') attended++;
+            });
+            return { attended, total, rate: Math.round((attended / total) * 100) };
+        }
+
+        function renderMemberView() {
+            const member = getCurrentAccount();
+            const quickStatEl = document.getElementById('member-quick-stat');
+            const listEl = document.getElementById('member-sessions-list');
+
+            const upcomingSessions = [...state.sessions].filter(s => !isSessionPast(s.date)).sort((a, b) => a.date.localeCompare(b.date));
+            const pastSessions = [...state.sessions].filter(s => isSessionPast(s.date)).sort((a, b) => b.date.localeCompare(a.date));
+
+            document.getElementById('badge-member-upcoming-count').textContent = upcomingSessions.length;
+            document.getElementById('badge-member-past-count').textContent = pastSessions.length;
+
+            if (!member) {
+                quickStatEl.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between w-full gap-2 text-slate-600">
+                        <span>你目前尚未登入個人電郵帳號。你可以先瀏覽活動名單，登入後即可幫自己報名或請假。</span>
+                        <button onclick="openEmailAuthModal('login')" class="text-xs font-bold text-indigo-600 hover:underline">立即用電郵登入 →</button>
+                    </div>
+                `;
+            } else {
+                const overallStats = calculateMemberStats(member.id, 'all');
+                const practiceStats = calculateMemberStats(member.id, 'practice');
+                const matchStats = calculateMemberStats(member.id, 'match');
+                quickStatEl.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-slate-500">已鎖定你的帳號：</span>
+                        <span class="font-bold text-slate-900">${member.name}</span>
+                        ${renderMemberBadgesHtml(member)}
+                        <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">只限使用本人身份</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+                        <span class="text-slate-600">綜合出席：<strong class="text-indigo-600">${overallStats.attended}/${overallStats.total} (${overallStats.rate}%)</strong></span>
+                        <span class="text-slate-300">|</span>
+                        <span class="text-slate-600">練習：<strong class="text-slate-800">${practiceStats.rate}%</strong></span>
+                        <span class="text-slate-600">比賽：<strong class="text-rose-600">${matchStats.rate}%</strong></span>
+                    </div>
+                `;
+            }
+
+            const targetSessions = state.memberTimeTab === 'upcoming' ? upcomingSessions : pastSessions;
+            const isPastMode = state.memberTimeTab === 'past';
+
+            if (targetSessions.length === 0) {
+                listEl.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200/80">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="calendar-off" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-slate-600 font-medium">${isPastMode ? '暫無過去的活動紀錄' : '目前沒有即將舉行的練習或活動'}</p>
+                        <p class="text-xs text-slate-400 mt-1">${isPastMode ? '已結束的場次將會自動歸檔到此處' : '領隊發布新活動後會即時顯示在這裡'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = targetSessions.map(session => {
+                const myResp = member ? session.responses[member.id] : null;
+                const status = myResp ? myResp.status : 'pending';
+                const note = myResp ? myResp.note : '';
+                const cat = CATEGORY_CONFIG[session.category || 'practice'] || CATEGORY_CONFIG.practice;
+
+                const sortedAttending = getSortedAttendingMembers(session);
+                const capacity = getSessionCapacity(session);
+                const isUnlimited = capacity === Infinity;
+                const mainSquad = sortedAttending.slice(0, capacity);
+                const waitlistSquad = isUnlimited ? [] : sortedAttending.slice(capacity);
+                const quotaLabel = getQuotaLabel(session);
+
+                const myRankIndex = member ? sortedAttending.findIndex(m => m.id === member.id) : -1;
+                const myRank = myRankIndex !== -1 ? myRankIndex + 1 : null;
+                const isMyWaitlist = !isUnlimited && myRank !== null && myRank > capacity;
+
+                let statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200"><i data-lucide="clock" class="w-3.5 h-3.5"></i> 尚未回覆</span>`;
+                if (!member) {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200"><i data-lucide="mail" class="w-3.5 h-3.5"></i> 登入後可報名</span>`;
+                } else if (status === 'attending') {
+                    if (isMyWaitlist) {
+                        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300"><i data-lucide="hourglass" class="w-3.5 h-3.5"></i> 後補名單 (第 ${myRank} 位)</span>`;
+                    } else {
+                        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> 已報名出席 (#${myRank})</span>`;
+                    }
+                } else if (status === 'absent') {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200"><i data-lucide="x-circle" class="w-3.5 h-3.5"></i> 已請假</span>`;
+                }
+
+                const actionFooterHtml = isPastMode
+                    ? `
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 bg-slate-50/70 -mx-5 -mb-5 px-5 py-3 rounded-b-2xl">
+                            <span class="flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i> 活動已結束，紀錄已鎖定</span>
+                            <span>如需補改請聯絡領隊</span>
+                        </div>
+                    `
+                    : `
+                        <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100">
+                            <button onclick="quickRsvp('${session.id}', 'attending')" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-medium transition-all ${status === 'attending' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
+                                <i data-lucide="check" class="w-4 h-4"></i> 出席
+                            </button>
+                            <button onclick="openRsvpModal('${session.id}')" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-medium transition-all ${status === 'absent' ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i> ${status === 'absent' ? '已請假 / 改備註' : '請假 / 加備註'}
+                            </button>
+                        </div>
+                    `;
+
+                const renderPublicChip = (m, idx, isWait) => {
+                    const isMe = Boolean(member && m.id === member.id);
+                    const baseChip = isWait
+                        ? 'bg-amber-50/90 border-amber-200 text-amber-900'
+                        : 'bg-slate-50 border-slate-200 text-slate-700';
+                    const meHighlight = isMe ? 'ring-2 ring-indigo-500 bg-indigo-50/70 border-indigo-300 font-bold' : '';
+                    return `
+                        <div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs ${baseChip} ${meHighlight}" title="報名時間: ${formatSignupTime(m.timestamp)}">
+                            <span class="font-mono text-[10px] ${isWait ? 'text-amber-700' : 'text-slate-400'}">#${idx + 1}</span>
+                            <span class="truncate max-w-[90px]">${m.name}</span>
+                            ${renderMemberBadgesHtml(m, true)}
+                        </div>
+                    `;
+                };
+
+                return `
+                    <div class="bg-white rounded-2xl p-5 border ${isPastMode ? 'border-slate-200/70 bg-slate-50/30' : 'border-slate-200/90'} shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border ${cat.badgeClass}">${cat.label}</span>
+                                    <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-md">${formatDateChinese(session.date)}</span>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${isUnlimited ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-slate-100 text-slate-700 border-slate-200'}">${quotaLabel}</span>
+                                </div>
+                                ${statusBadge}
+                            </div>
+                            <h4 class="text-base font-bold text-slate-900 mb-2">${session.title}</h4>
+                            <div class="space-y-1 text-xs text-slate-600 mb-3">
+                                <div class="flex items-center gap-2"><i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i><span>${session.time}</span></div>
+                                <div class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i><span>${session.location}</span></div>
+                            </div>
+                            ${session.description ? `<p class="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-lg mb-3 border border-slate-100">${session.description}</p>` : ''}
+                            ${note ? `<div class="text-xs text-indigo-700 bg-indigo-50/70 px-3 py-1.5 rounded-lg mb-3 flex items-center gap-1.5"><i data-lucide="message-square" class="w-3.5 h-3.5 shrink-0"></i> 你的備註：${note}</div>` : ''}
+                            <div class="mt-3 mb-4 pt-3 border-t border-slate-100">
+                                <div class="flex items-center justify-between text-xs mb-2">
+                                    <span class="font-bold text-slate-700 flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5 text-indigo-500"></i> 已報名名單 (${quotaLabel})</span>
+                                    <span class="text-slate-500 font-medium">
+                                        ${isUnlimited ? `已報名 ${mainSquad.length} 人` : `正選 ${mainSquad.length}/${capacity} 人`}
+                                        ${waitlistSquad.length > 0 ? ` · <span class="text-amber-600 font-bold">後補 ${waitlistSquad.length} 人</span>` : ''}
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${mainSquad.length > 0 ? mainSquad.map((m, idx) => renderPublicChip(m, idx, false)).join('') : '<span class="text-xs text-slate-400 italic">暫時未有人報名，快搶頭位！</span>'}
+                                </div>
+                                ${waitlistSquad.length > 0 ? `
+                                    <div class="mt-2.5 pt-2 border-t border-dashed border-amber-200">
+                                        <div class="text-[11px] font-bold text-amber-700 mb-1.5 flex items-center gap-1"><i data-lucide="hourglass" class="w-3 h-3"></i> 後補排隊名單 (有人退出即自動遞補)</div>
+                                        <div class="flex flex-wrap gap-1.5">${waitlistSquad.map((m, idx) => renderPublicChip(m, capacity + idx, true)).join('')}</div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                        ${actionFooterHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function quickRsvp(sessionId, status) {
+            if (!ensureMemberLoggedInForAction()) return;
+            const member = getCurrentAccount();
+            const session = state.sessions.find(s => s.id === sessionId);
+            if (!session || !member || isSessionPast(session.date)) return;
+            const existing = session.responses[member.id];
+            const timestamp = (existing && existing.status === 'attending' && existing.timestamp) ? existing.timestamp : Date.now();
+            session.responses[member.id] = {
+                status,
+                note: existing ? existing.note : '',
+                timestamp: status === 'attending' ? timestamp : null
+            };
+            showToast(`已以「${member.name}」身份更新出席狀態！`);
+            renderAll();
+            scheduleCloudSync(false);
+        }
+
+        function openRsvpModal(sessionId) {
+            if (!ensureMemberLoggedInForAction()) return;
+            const session = state.sessions.find(s => s.id === sessionId);
+            const member = getCurrentAccount();
+            if (!session || !member || isSessionPast(session.date)) return;
+            state.activeRsvpSessionId = sessionId;
+            const existing = session.responses[member.id];
+            document.getElementById('rsvp-modal-title').textContent = `${member.name} - 出席與備註`;
+            document.getElementById('rsvp-session-info').innerHTML = `<strong>${session.title}</strong><br>${formatDateChinese(session.date)} (${session.time})`;
+            document.getElementById('rsvp-note-input').value = existing ? existing.note : '';
+            document.getElementById('modal-rsvp').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function submitRsvp(status) {
+            if (!ensureMemberLoggedInForAction()) return;
+            const member = getCurrentAccount();
+            const session = state.sessions.find(s => s.id === state.activeRsvpSessionId);
+            if (!session || !member || isSessionPast(session.date)) return;
+            const note = document.getElementById('rsvp-note-input').value.trim();
+            const existing = session.responses[member.id];
+            const timestamp = (status === 'attending') ? ((existing && existing.status === 'attending' && existing.timestamp) ? existing.timestamp : Date.now()) : null;
+            session.responses[member.id] = { status, note, timestamp };
+            closeModal('modal-rsvp');
+            showToast(status === 'attending' ? '已確認出席並更新備註' : '已登記請假');
+            renderAll();
+            scheduleCloudSync(false);
+        }
+
+        function renderLeaderKpis() {
+            const totalMembers = state.members.length;
+            const leftCount = state.members.filter(m => m.position === 'left').length;
+            const rightCount = state.members.filter(m => m.position === 'right').length;
+            const totalSessions = state.sessions.length;
+            let sumRates = 0;
+            state.members.forEach(m => { sumRates += calculateMemberStats(m.id, 'all').rate; });
+            const avgRate = totalMembers > 0 ? Math.round(sumRates / totalMembers) : 0;
+            const upcomingCount = state.sessions.filter(s => !isSessionPast(s.date)).length;
+
+            document.getElementById('leader-kpi-cards').innerHTML = `
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 mb-2"><span class="text-xs font-semibold">全隊總人數 (左 / 右)</span><i data-lucide="users" class="w-4 h-4 text-indigo-600"></i></div>
+                    <div class="text-xl sm:text-2xl font-bold text-slate-900">${totalMembers} <span class="text-xs font-medium text-slate-500">人 (左${leftCount} / 右${rightCount})</span></div>
+                </div>
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 mb-2"><span class="text-xs font-semibold">已排程總場次</span><i data-lucide="calendar-check" class="w-4 h-4 text-emerald-600"></i></div>
+                    <div class="text-2xl font-bold text-slate-900">${totalSessions} <span class="text-xs font-normal text-slate-400">場</span></div>
+                </div>
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 mb-2"><span class="text-xs font-semibold">全隊綜合出席率</span><i data-lucide="trending-up" class="w-4 h-4 text-amber-500"></i></div>
+                    <div class="text-2xl font-bold text-indigo-600">${avgRate}%</div>
+                </div>
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 mb-2"><span class="text-xs font-semibold">即將舉行場次</span><i data-lucide="clock" class="w-4 h-4 text-purple-600"></i></div>
+                    <div class="text-2xl font-bold text-slate-900">${upcomingCount} <span class="text-xs font-normal text-slate-400">場</span></div>
+                </div>
+            `;
+        }
+
+        function setSessionBoats(sessionId, boatCount) {
+            const session = state.sessions.find(s => s.id === sessionId);
+            if (!session) return;
+            session.boats = Number(boatCount);
+            const label = boatCount === 0 ? '沒有限制 (不設後補)' : `開放 ${boatCount} 條船 (正選上限 ${boatCount * BOAT_CAPACITY} 人)`;
+            showToast(`已設定為：${label}`);
+            renderAll();
+            scheduleCloudSync(false);
+        }
+
+        function leaderSetMemberStatus(sessionId, memberId, newStatus) {
+            const session = state.sessions.find(s => s.id === sessionId);
+            if (!session) return;
+            if (newStatus === 'pending') {
+                delete session.responses[memberId];
+                showToast('已重設為未回覆（後方名單自動遞補）');
+            } else {
+                const existing = session.responses[memberId];
+                const timestamp = (newStatus === 'attending') ? ((existing && existing.status === 'attending' && existing.timestamp) ? existing.timestamp : Date.now()) : null;
+                session.responses[memberId] = { status: newStatus, note: existing ? existing.note : '', timestamp };
+                showToast(newStatus === 'attending' ? '已手動標記為出席' : '已手動標記為請假');
+            }
+            renderAll();
+            scheduleCloudSync(false);
+        }
+
+        function openLeaderNoteModal(sessionId, memberId) {
+            const session = state.sessions.find(s => s.id === sessionId);
+            const member = state.members.find(m => m.id === memberId);
+            if (!session || !member) return;
+            state.leaderNoteTarget = { sessionId, memberId };
+            const existing = session.responses[memberId];
+            document.getElementById('leader-note-target').textContent = `場次：${session.title}｜隊員：${member.name}`;
+            document.getElementById('input-leader-note').value = existing ? existing.note : '';
+            document.getElementById('modal-leader-note').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function submitLeaderNote() {
+            if (!state.leaderNoteTarget) return;
+            const { sessionId, memberId } = state.leaderNoteTarget;
+            const session = state.sessions.find(s => s.id === sessionId);
+            if (!session) return;
+            const noteText = document.getElementById('input-leader-note').value.trim();
+            const existing = session.responses[memberId];
+            if (!existing && noteText === '') {
+                closeModal('modal-leader-note');
+                return;
+            }
+            session.responses[memberId] = {
+                status: existing ? existing.status : 'attending',
+                note: noteText,
+                timestamp: existing && existing.timestamp ? existing.timestamp : Date.now()
+            };
+            closeModal('modal-leader-note');
+            showToast('已更新隊員備註');
+            renderAll();
+            scheduleCloudSync(false);
+        }
+
+        function renderLeaderSessionsView() {
+            const container = document.getElementById('leader-sessions-container');
+            const upcomingSessions = [...state.sessions].filter(s => !isSessionPast(s.date)).sort((a, b) => a.date.localeCompare(b.date));
+            const pastSessions = [...state.sessions].filter(s => isSessionPast(s.date)).sort((a, b) => b.date.localeCompare(a.date));
+            document.getElementById('badge-leader-upcoming-count').textContent = upcomingSessions.length;
+            document.getElementById('badge-leader-past-count').textContent = pastSessions.length;
+
+            const isPastTab = state.leaderTimeTab === 'past';
+            const displaySessions = isPastTab ? pastSessions : upcomingSessions;
+            if (displaySessions.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-10 text-center border border-slate-200/80">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3"><i data-lucide="calendar-x" class="w-6 h-6"></i></div>
+                        <p class="text-slate-600 font-medium">${isPastTab ? '暫無過去的活動紀錄' : '目前沒有即將舉行的練習或活動'}</p>
+                        <p class="text-xs text-slate-400 mt-1">${isPastTab ? '已結束的場次會自動移到此分頁供你隨時查閱或補改' : '點擊右上角「新增練習 / 活動」開始排程'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = displaySessions.map(session => {
+                const cat = CATEGORY_CONFIG[session.category || 'practice'] || CATEGORY_CONFIG.practice;
+                const isPast = isSessionPast(session.date);
+                const isExpanded = state.expandedLeaderSessionIds.includes(session.id);
+                const allAttending = getSortedAttendingMembers(session);
+                const boats = session.boats !== undefined ? Number(session.boats) : 1;
+                const capacity = getSessionCapacity(session);
+                const isUnlimited = capacity === Infinity;
+                const mainList = allAttending.slice(0, capacity);
+                const waitlist = isUnlimited ? [] : allAttending.slice(capacity);
+                const absent = [];
+                const pending = [];
+
+                state.members.forEach(member => {
+                    const resp = session.responses[member.id];
+                    if (resp && resp.status === 'absent') absent.push({ ...member, note: resp.note });
+                    else if (!resp || resp.status !== 'attending') pending.push({ ...member, note: '' });
+                });
+
+                const maleCount = mainList.filter(m => m.gender === 'M').length;
+                const femaleCount = mainList.filter(m => m.gender === 'F').length;
+                const leftCount = mainList.filter(m => m.position === 'left').length;
+                const rightCount = mainList.filter(m => m.position === 'right').length;
+                const rankedMainList = mainList.map((m, idx) => ({ ...m, rankNum: idx + 1 }));
+                const leftPaddlers = rankedMainList.filter(m => m.position === 'left');
+                const rightPaddlers = rankedMainList.filter(m => m.position !== 'left');
+
+                const renderAttendingItem = (m, rankNum, isWaitlist) => `
+                    <li class="flex items-center justify-between gap-1.5 text-xs ${isWaitlist ? 'bg-amber-50/90 border-amber-200/80' : 'bg-white border-slate-200/80'} p-2 rounded-lg border shadow-2xs group">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1 flex-wrap">
+                                <span class="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded ${isWaitlist ? 'bg-amber-200 text-amber-900' : 'bg-slate-100 text-slate-700'}">#${rankNum}</span>
+                                <span class="font-bold text-slate-800 truncate">${m.name}</span>
+                                ${renderMemberBadgesHtml(m, true)}
+                            </div>
+                            ${m.note ? `<div class="text-[11px] text-slate-500 mt-0.5 truncate">備註: ${m.note}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                            <button onclick="openLeaderNoteModal('${session.id}', '${m.id}')" title="修改備註" class="p-1 text-slate-400 hover:text-indigo-600 rounded hover:bg-slate-100"><i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="leaderSetMemberStatus('${session.id}', '${m.id}', 'absent')" title="改為請假 (後方自動遞補)" class="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-slate-100"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="leaderSetMemberStatus('${session.id}', '${m.id}', 'pending')" title="踢走 / 重設為未回覆" class="p-1 text-slate-400 hover:text-amber-600 rounded hover:bg-slate-100"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    </li>
+                `;
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border ${isExpanded ? 'border-indigo-300 shadow-md' : 'border-slate-200/90 shadow-sm hover:border-slate-300'} transition-all">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div class="cursor-pointer flex-1 min-w-0" onclick="toggleLeaderSessionExpand('${session.id}')">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border ${cat.badgeClass}">${cat.label}</span>
+                                    <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-md">${formatDateChinese(session.date)}</span>
+                                    ${isPast ? `<span class="text-[11px] font-medium bg-slate-200 text-slate-600 px-2 py-0.5 rounded-md">已結束</span>` : ''}
+                                    <span class="text-xs text-slate-500 flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i> ${session.time}</span>
+                                    <span class="text-xs text-slate-500 hidden sm:flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${session.location}</span>
+                                </div>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900 truncate">${session.title}</h3>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+                                    <button onclick="setSessionBoats('${session.id}', 1)" class="px-2 py-1 rounded-md font-bold transition-all ${boats === 1 ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">1條船</button>
+                                    <button onclick="setSessionBoats('${session.id}', 2)" class="px-2 py-1 rounded-md font-bold transition-all ${boats === 2 ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">2條船</button>
+                                    <button onclick="setSessionBoats('${session.id}', 0)" class="px-2 py-1 rounded-md font-bold transition-all ${boats === 0 ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">沒有限制</button>
+                                </div>
+
+                                <span class="text-xs font-bold px-2.5 py-1.5 rounded-lg border ${isUnlimited ? 'bg-teal-50 text-teal-800 border-teal-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">
+                                    ${isUnlimited ? `已報名 ${mainList.length} 人` : `正選 ${mainList.length}/${capacity} 人`}
+                                </span>
+
+                                <button onclick="toggleLeaderSessionExpand('${session.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${isExpanded ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                                    <span>${isExpanded ? '收起名單' : '展開名單'}</span>
+                                    <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>
+                                </button>
+
+                                <button onclick="deleteSession('${session.id}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-colors" title="刪除此練習場次"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+
+                        <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <span class="text-slate-500 font-semibold mr-0.5">${isUnlimited ? '已報名分佈：' : '正選陣容分佈：'}</span>
+                            <span class="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md font-bold">男: ${maleCount}</span>
+                            <span class="bg-pink-50 text-pink-700 border border-pink-200 px-2 py-0.5 rounded-md font-bold">女: ${femaleCount}</span>
+                            <span class="text-slate-300">|</span>
+                            <span class="bg-cyan-50 text-cyan-800 border border-cyan-200 px-2 py-0.5 rounded-md font-bold">左手: ${leftCount}</span>
+                            <span class="bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-md font-bold">右手: ${rightCount}</span>
+                            ${waitlist.length > 0 ? `<span class="bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-md font-bold">後補: ${waitlist.length}人</span>` : ''}
+                        </div>
+
+                        <div class="${isExpanded ? 'block mt-3 pt-3 border-t border-slate-100' : 'hidden'} space-y-4">
+                            <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
+                                <div class="bg-cyan-50/70 rounded-xl p-2.5 sm:p-3.5 border border-cyan-200/80">
+                                    <div class="flex items-center justify-between mb-2.5 pb-1.5 border-b border-cyan-200/60">
+                                        <span class="text-xs sm:text-sm font-bold text-cyan-900 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span> 左手 (左槳)</span>
+                                        <span class="text-xs font-bold bg-cyan-200/80 text-cyan-950 px-2 py-0.5 rounded-full">${leftPaddlers.length} 人</span>
+                                    </div>
+                                    <ul class="space-y-1.5">
+                                        ${leftPaddlers.length > 0 ? leftPaddlers.map(m => renderAttendingItem(m, m.rankNum, false)).join('') : '<li class="text-xs text-slate-400 italic py-2 text-center">暫無左手</li>'}
+                                    </ul>
+                                </div>
+
+                                <div class="bg-orange-50/70 rounded-xl p-2.5 sm:p-3.5 border border-orange-200/80">
+                                    <div class="flex items-center justify-between mb-2.5 pb-1.5 border-b border-orange-200/60">
+                                        <span class="text-xs sm:text-sm font-bold text-orange-900 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> 右手 (右槳)</span>
+                                        <span class="text-xs font-bold bg-orange-200/80 text-orange-950 px-2 py-0.5 rounded-full">${rightPaddlers.length} 人</span>
+                                    </div>
+                                    <ul class="space-y-1.5">
+                                        ${rightPaddlers.length > 0 ? rightPaddlers.map(m => renderAttendingItem(m, m.rankNum, false)).join('') : '<li class="text-xs text-slate-400 italic py-2 text-center">暫無右手</li>'}
+                                    </ul>
+                                </div>
+                            </div>
+
+                            ${waitlist.length > 0 ? `
+                                <div class="bg-amber-50/80 rounded-xl p-3.5 border border-amber-200/90">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-xs font-bold text-amber-800 flex items-center gap-1.5"><i data-lucide="hourglass" class="w-3.5 h-3.5 text-amber-600"></i> 後補名單 (第 ${capacity + 1} 人起)</span>
+                                        <span class="text-xs font-bold bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded-full">${waitlist.length} 人</span>
+                                    </div>
+                                    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                        ${waitlist.map((m, idx) => renderAttendingItem(m, capacity + idx + 1, true)).join('')}
+                                    </ul>
+                                </div>
+                            ` : ''}
+
+                            <details class="bg-slate-50 rounded-xl border border-slate-200/70">
+                                <summary class="px-3.5 py-2.5 text-xs font-semibold text-slate-600 cursor-pointer hover:text-slate-900 flex items-center justify-between select-none">
+                                    <span class="flex items-center gap-2"><i data-lucide="user-minus" class="w-3.5 h-3.5 text-slate-400"></i> 未出席名單 (請假 ${absent.length} 人 / 未回覆 ${pending.length} 人)</span>
+                                    <span class="text-[11px] text-indigo-600 font-medium">點擊展開補改</span>
+                                </summary>
+                                <div class="p-3.5 pt-1 border-t border-slate-200/60 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div class="bg-rose-50/60 rounded-lg p-2.5 border border-rose-100">
+                                        <div class="text-xs font-bold text-rose-800 mb-2">已請假 (${absent.length} 人)</div>
+                                        <ul class="space-y-1.5">
+                                            ${absent.length > 0 ? absent.map(m => `
+                                                <li class="flex items-center justify-between gap-1 text-xs bg-white p-1.5 rounded-md border border-rose-100">
+                                                    <div class="min-w-0 flex-1">
+                                                        <div class="flex items-center gap-1 flex-wrap"><span class="font-medium text-slate-800 truncate">${m.name}</span>${renderMemberBadgesHtml(m, true)}</div>
+                                                        ${m.note ? `<div class="text-[11px] text-rose-600 truncate">原因: ${m.note}</div>` : ''}
+                                                    </div>
+                                                    <div class="flex items-center gap-0.5 shrink-0">
+                                                        <button onclick="openLeaderNoteModal('${session.id}', '${m.id}')" title="修改請假原因" class="p-1 text-slate-400 hover:text-indigo-600 rounded hover:bg-slate-100"><i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i></button>
+                                                        <button onclick="leaderSetMemberStatus('${session.id}', '${m.id}', 'attending')" title="改為出席" class="p-1 text-slate-400 hover:text-emerald-600 rounded hover:bg-slate-100"><i data-lucide="check" class="w-3.5 h-3.5"></i></button>
+                                                        <button onclick="leaderSetMemberStatus('${session.id}', '${m.id}', 'pending')" title="重設為未回覆" class="p-1 text-slate-400 hover:text-amber-600 rounded hover:bg-slate-100"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+                                                    </div>
+                                                </li>
+                                            `).join('') : '<li class="text-xs text-slate-400 italic">無人請假</li>'}
+                                        </ul>
+                                    </div>
+
+                                    <div class="bg-white rounded-lg p-2.5 border border-slate-200/70">
+                                        <div class="text-xs font-bold text-slate-600 mb-2">尚未回覆 (${pending.length} 人)</div>
+                                        <ul class="space-y-1.5">
+                                            ${pending.length > 0 ? pending.map(m => `
+                                                <li class="flex items-center justify-between gap-1 text-xs bg-slate-50 p-1.5 rounded-md border border-slate-200/60">
+                                                    <div class="flex items-center gap-1 min-w-0 flex-1 flex-wrap"><span class="text-slate-700 truncate">${m.name}</span>${renderMemberBadgesHtml(m, true)}</div>
+                                                    <div class="flex items-center gap-1 shrink-0">
+                                                        <button onclick="leaderSetMemberStatus('${session.id}', '${m.id}', 'attending')" title="代為登記出席" class="px-1.5 py-0.5 text-[11px] font-medium bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded">出席</button>
+                                                        <button onclick="leaderSetMemberStatus('${session.id}', '${m.id}', 'absent')" title="代為登記請假" class="px-1.5 py-0.5 text-[11px] font-medium bg-rose-100 text-rose-700 hover:bg-rose-200 rounded">請假</button>
+                                                    </div>
+                                                </li>
+                                            `).join('') : '<li class="text-xs text-emerald-600 font-medium">全員已回覆！</li>'}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setStatsCategoryFilter(catKey) {
+            state.statsCategoryFilter = catKey;
+            renderLeaderStatsView();
+            lucide.createIcons();
+        }
+
+        function exportAttendanceToExcel() {
+            if (!state.members || state.members.length === 0) {
+                showToast('暫無隊員出席率資料可匯出');
+                return;
+            }
+            const categoryCounts = {
+                practice: state.sessions.filter(s => (s.category || 'practice') === 'practice').length,
+                match: state.sessions.filter(s => (s.category || 'practice') === 'match').length,
+                event: state.sessions.filter(s => (s.category || 'practice') === 'event').length,
+                other: state.sessions.filter(s => (s.category || 'practice') === 'other').length
+            };
+            const totalAllSessions = state.sessions.length;
+            const rankedStats = state.members.map(m => ({
+                ...m,
+                overallStat: calculateMemberStats(m.id, 'all'),
+                practiceStat: calculateMemberStats(m.id, 'practice'),
+                matchStat: calculateMemberStats(m.id, 'match'),
+                eventStat: calculateMemberStats(m.id, 'event'),
+                otherStat: calculateMemberStats(m.id, 'other')
+            })).sort((a, b) => b.overallStat.rate - a.overallStat.rate || b.overallStat.attended - a.overallStat.attended);
+
+            const escapeCsvCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+            const summaryRows = [
+                ['團隊名稱', state.teamName || '雷霆龍舟隊', '匯出日期', TODAY_STR],
+                ['場次總數統計', '練習總數', categoryCounts.practice, '比賽總數', categoryCounts.match, '活動總數', categoryCounts.event, '其他總數', categoryCounts.other, '全部總數', totalAllSessions],
+                []
+            ];
+            const headers = [
+                '排名', '隊員姓名', '性別', '划槳位置',
+                `練習出席 (出席/總數 ${categoryCounts.practice})`, '練習出席率 (%)',
+                `比賽出席 (出席/總數 ${categoryCounts.match})`, '比賽出席率 (%)',
+                `活動出席 (出席/總數 ${categoryCounts.event})`, '活動出席率 (%)',
+                `其他出席 (出席/總數 ${categoryCounts.other})`, '其他出席率 (%)',
+                `總出席 (出席/總數 ${totalAllSessions})`, '總出席率 (%)'
+            ];
+            const rows = rankedStats.map((item, idx) => {
+                const genderText = GENDER_CONFIG[item.gender === 'F' ? 'F' : 'M']?.label || '男';
+                const positionText = POSITION_CONFIG[item.position === 'right' ? 'right' : 'left']?.label || '左手';
+                return [
+                    idx + 1, item.name, genderText, positionText,
+                    `${item.practiceStat.attended}/${item.practiceStat.total}`, item.practiceStat.rate,
+                    `${item.matchStat.attended}/${item.matchStat.total}`, item.matchStat.rate,
+                    `${item.eventStat.attended}/${item.eventStat.total}`, item.eventStat.rate,
+                    `${item.otherStat.attended}/${item.otherStat.total}`, item.otherStat.rate,
+                    `${item.overallStat.attended}/${item.overallStat.total}`, item.overallStat.rate
+                ].map(escapeCsvCell).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [...summaryRows.map(r => r.map(escapeCsvCell).join(',')), headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const safeTeamName = (state.teamName || '龍舟隊').replace(/[\\/:*?"<>|]/g, '_');
+            const filename = `${safeTeamName}_出席率總表_${TODAY_STR}.csv`;
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast(`已匯出「${filename}」`);
+        }
+
+        function renderLeaderStatsView() {
+            const filtersContainer = document.getElementById('stats-category-filters');
+            const filterOptions = [
+                { key: 'all', label: '全部活動' },
+                { key: 'practice', label: '練習' },
+                { key: 'match', label: '比賽' },
+                { key: 'event', label: '活動' },
+                { key: 'other', label: '其他' }
+            ];
+            filtersContainer.innerHTML = filterOptions.map(opt => {
+                const isActive = state.statsCategoryFilter === opt.key;
+                return `<button onclick="setStatsCategoryFilter('${opt.key}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${isActive ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${opt.label}</button>`;
+            }).join('');
+
+            const activeFilterObj = filterOptions.find(o => o.key === state.statsCategoryFilter);
+            document.getElementById('stats-col-count-header').textContent = `${activeFilterObj.label} (出席/總數)`;
+            document.getElementById('stats-col-rate-header').textContent = `${activeFilterObj.label}出席率`;
+
+            const tbody = document.getElementById('stats-table-body');
+            if (state.members.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">暫無隊員資料，請點擊右上方「新增隊員」加入成員。</td></tr>`;
+                return;
+            }
+
+            const memberStats = state.members.map(m => ({
+                ...m,
+                ...calculateMemberStats(m.id, state.statsCategoryFilter),
+                practiceStat: calculateMemberStats(m.id, 'practice'),
+                matchStat: calculateMemberStats(m.id, 'match'),
+                eventStat: calculateMemberStats(m.id, 'event')
+            })).sort((a, b) => b.rate - a.rate || b.attended - a.attended);
+
+            tbody.innerHTML = memberStats.map((m, index) => {
+                let barColor = 'bg-emerald-500';
+                if (m.rate < 50) barColor = 'bg-rose-500';
+                else if (m.rate < 80) barColor = 'bg-amber-500';
+
+                let rankBadge = `<span class="text-slate-500 font-medium">${index + 1}</span>`;
+                if (index === 0 && m.rate > 0) rankBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 font-bold text-xs">1</span>`;
+                if (index === 1 && m.rate > 0) rankBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-bold text-xs">2</span>`;
+                if (index === 2 && m.rate > 0) rankBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-orange-100 text-orange-700 font-bold text-xs">3</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3.5 px-4">${rankBadge}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-bold text-slate-900">${m.name}</span>
+                                ${m.role === 'leader' ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">領隊</span>' : ''}
+                            </div>
+                            <div class="text-[11px] text-slate-400 truncate max-w-[200px]">${m.email || '未填寫電郵'}</div>
+                            <div class="flex items-center gap-1 mt-1">${renderMemberBadgesHtml(m)}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-center text-slate-600 font-medium">${m.attended} / ${m.total}</td>
+                        <td class="py-3.5 px-4 text-center hidden md:table-cell text-xs text-slate-500">
+                            <span class="mr-1.5">練 ${m.practiceStat.rate}%</span>·<span class="mx-1.5">賽 ${m.matchStat.rate}%</span>·<span class="ml-1.5">活 ${m.eventStat.rate}%</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-3">
+                                <div class="flex-1 bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                                    <div class="${barColor} h-2.5 rounded-full transition-all duration-300" style="width: ${m.rate}%"></div>
+                                </div>
+                                <span class="text-xs font-bold text-slate-700 w-10 text-right">${m.rate}%</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <button onclick="openEditMemberModal('${m.id}')" class="text-slate-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-indigo-50 transition-colors" title="編輯隊員資料與權限"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            <button onclick="confirmDeleteMember('${m.id}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-colors" title="移除隊員"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openEditMemberModal(memberId) {
+            if (!isCurrentUserLeader()) {
+                showToast('只有領隊可以編輯隊員資料與權限');
+                return;
+            }
+            const member = state.members.find(m => m.id === memberId);
+            if (!member) return;
+            state.editingMemberId = memberId;
+            document.getElementById('input-edit-member-name').value = member.name;
+            document.getElementById('input-edit-member-email').value = member.email || '';
+            document.getElementById('input-edit-member-gender').value = member.gender || 'M';
+            document.getElementById('input-edit-member-position').value = member.position === 'right' ? 'right' : 'left';
+            document.getElementById('input-edit-member-role').value = member.role === 'leader' ? 'leader' : 'member';
+            document.getElementById('modal-edit-member').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function handleEditMemberSubmit(e) {
+            e.preventDefault();
+            if (!isCurrentUserLeader()) return;
+            const newName = document.getElementById('input-edit-member-name').value.trim();
+            const newEmail = document.getElementById('input-edit-member-email').value.trim().toLowerCase();
+            const newGender = document.getElementById('input-edit-member-gender').value;
+            const newPosition = document.getElementById('input-edit-member-position').value;
+            const newRole = document.getElementById('input-edit-member-role').value === 'leader' ? 'leader' : 'member';
+            if (!newName || !newEmail || !state.editingMemberId) return;
+
+            const duplicateEmail = state.members.find(m => m.id !== state.editingMemberId && (m.email || '').toLowerCase() === newEmail);
+            if (duplicateEmail) {
+                showToast(`此電郵已被「${duplicateEmail.name}」使用，請輸入其他電郵`);
+                return;
+            }
+
+            const member = state.members.find(m => m.id === state.editingMemberId);
+            if (member) {
+                const oldEmail = (member.email || '').toLowerCase();
+                member.name = newName;
+                member.email = newEmail;
+                member.gender = newGender;
+                member.position = newPosition;
+                member.role = newRole;
+                if (state.loggedInEmail === oldEmail) {
+                    saveLoggedInEmail(newEmail);
+                }
+                showToast(`已更新「${newName}」的資料與權限`);
+            }
+            closeModal('modal-edit-member');
+            renderAll();
+            scheduleCloudSync(false);
+        }
+
+        function confirmDeleteMember(memberId) {
+            if (!isCurrentUserLeader()) {
+                showToast('只有領隊可以移除隊員');
+                return;
+            }
+            const member = state.members.find(m => m.id === memberId);
+            if (!member) return;
+            document.getElementById('confirm-title').textContent = '確認刪除隊員？';
+            document.getElementById('confirm-message').textContent = `確定要將「${member.name}」從球隊名單中移除嗎？其所有歷史出席紀錄亦會一併清除（後方排隊隊員會自動遞補）。`;
+            state.confirmCallback = () => {
+                state.members = state.members.filter(m => m.id !== memberId);
+                state.sessions.forEach(s => { delete s.responses[memberId]; });
+                if (state.currentMemberId === memberId) saveLoggedInEmail('');
+                showToast(`已移除隊員「${member.name}」`);
+                renderAll();
+                scheduleCloudSync(false);
+            };
+            document.getElementById('modal-confirm').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openEditTeamNameModal() {
+            if (!isCurrentUserLeader()) {
+                showToast('只有領隊可以更改龍舟隊名稱');
+                return;
+            }
+            const inputEl = document.getElementById('input-team-name');
+            if (inputEl) inputEl.value = state.teamName || '';
+            document.getElementById('modal-edit-team-name').classList.remove('hidden');
+            lucide.createIcons();
+            if (inputEl) inputEl.focus();
+        }
+
+        function handleUpdateTeamName(e) {
+            e.preventDefault();
+            if (!isCurrentUserLeader()) {
+                showToast('只有領隊可以更改龍舟隊名稱');
+                return;
+            }
+            const inputEl = document.getElementById('input-team-name');
+            const newName = (inputEl ? inputEl.value : '').trim();
+            if (!newName) {
+                showToast('請輸入有效的龍舟隊名稱');
+                return;
+            }
+            state.teamName = newName;
+            closeModal('modal-edit-team-name');
+            showToast(`已將龍舟隊名稱更改為「${newName}」`);
+            renderAll();
+            scheduleCloudSync(false);
+        }
+
+        function openNewSessionModal() {
+            switchSessionCreateMode('single');
+            document.getElementById('input-session-title').value = '';
+            document.getElementById('input-session-desc').value = '';
+            const practiceRadio = document.querySelector('input[name="session-category"][value="practice"]');
+            if (practiceRadio) practiceRadio.checked = true;
+            document.getElementById('input-session-boats').value = '1';
+            document.getElementById('modal-new-session').classList.remove('hidden');
+            updateRecurringPreview();
+            lucide.createIcons();
+        }
+
+        function handleCategoryChange(category) {
+            const boatsSelect = document.getElementById('input-session-boats');
+            boatsSelect.value = (category === 'match' || category === 'event') ? '0' : '1';
+        }
+
+        function switchSessionCreateMode(mode) {
+            state.sessionCreateMode = mode;
+            const btnSingle = document.getElementById('btn-mode-single');
+            const btnRec = document.getElementById('btn-mode-recurring');
+            const blockSingle = document.getElementById('block-single-date');
+            const blockRec = document.getElementById('block-recurring-date');
+            const submitBtn = document.getElementById('btn-submit-session');
+
+            if (mode === 'single') {
+                btnSingle.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm flex items-center justify-center gap-1.5';
+                btnRec.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+                blockSingle.classList.remove('hidden');
+                blockRec.classList.add('hidden');
+                submitBtn.textContent = '發布場次';
+            } else {
+                btnRec.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-600 shadow-sm flex items-center justify-center gap-1.5';
+                btnSingle.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+                blockRec.classList.remove('hidden');
+                blockSingle.classList.add('hidden');
+                updateRecurringPreview();
+            }
+        }
+
+        function getMatchingDates(startStr, endStr, targetWeekday) {
+            if (!startStr || !endStr) return [];
+            const [sy, sm, sd] = startStr.split('-').map(Number);
+            const [ey, em, ed] = endStr.split('-').map(Number);
+            const start = new Date(sy, sm - 1, sd);
+            const end = new Date(ey, em - 1, ed);
+            if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) return [];
+
+            const results = [];
+            const curr = new Date(start);
+            while (curr <= end) {
+                if (curr.getDay() === targetWeekday) {
+                    const y = curr.getFullYear();
+                    const m = String(curr.getMonth() + 1).padStart(2, '0');
+                    const d = String(curr.getDate()).padStart(2, '0');
+                    results.push(`${y}-${m}-${d}`);
+                }
+                curr.setDate(curr.getDate() + 1);
+            }
+            return results;
+        }
+
+        function updateRecurringPreview() {
+            const startStr = document.getElementById('input-rec-start').value;
+            const endStr = document.getElementById('input-rec-end').value;
+            const weekday = parseInt(document.getElementById('input-rec-weekday').value, 10);
+            const dates = getMatchingDates(startStr, endStr, weekday);
+            const previewText = document.getElementById('recurring-preview-text');
+            const submitBtn = document.getElementById('btn-submit-session');
+
+            if (dates.length === 0) {
+                previewText.textContent = '所選日期範圍內沒有符合該星期的日子，請檢查日期設定';
+                if (state.sessionCreateMode === 'recurring') submitBtn.textContent = '批量發布';
+            } else {
+                previewText.textContent = `預計一次過建立 ${dates.length} 場例行活動 (${dates[0]} 至 ${dates[dates.length - 1]})`;
+                if (state.sessionCreateMode === 'recurring') submitBtn.textContent = `批量發布 (${dates.length} 場)`;
+            }
+        }
+
+        function handleCreateSession(e) {
+            e.preventDefault();
+            const title = document.getElementById('input-session-title').value.trim();
+            const time = document.getElementById('input-session-time').value.trim();
+            const location = document.getElementById('input-session-location').value.trim();
+            const description = document.getElementById('input-session-desc').value.trim();
+            const categoryRadio = document.querySelector('input[name="session-category"]:checked');
+            const category = categoryRadio ? categoryRadio.value : 'practice';
+            const boats = Number(document.getElementById('input-session-boats').value);
+
+            if (state.sessionCreateMode === 'single') {
+                const date = document.getElementById('input-session-date').value;
+                if (!date) {
+                    showToast('請選擇活動日期！');
+                    return;
+                }
+                const newId = 's_' + Date.now();
+                state.sessions.push({ id: newId, category, boats, title, date, time, location, description, responses: {} });
+                if (!state.expandedLeaderSessionIds.includes(newId)) state.expandedLeaderSessionIds.push(newId);
+                closeModal('modal-new-session');
+                showToast('新活動已成功發布！');
+                renderAll();
+                scheduleCloudSync(true);
+            } else {
+                const startStr = document.getElementById('input-rec-start').value;
+                const endStr = document.getElementById('input-rec-end').value;
+                const weekday = parseInt(document.getElementById('input-rec-weekday').value, 10);
+                const dates = getMatchingDates(startStr, endStr, weekday);
+                if (dates.length === 0) {
+                    showToast('日期範圍內找不到符合的星期，請重新設定');
+                    return;
+                }
+                if (dates.length > 100) {
+                    showToast('單次最多可批量建立 100 場活動，請縮短日期範圍');
+                    return;
+                }
+                const baseTs = Date.now();
+                dates.forEach((d, idx) => {
+                    state.sessions.push({ id: `s_${baseTs}_${idx}`, category, boats, title: `${title} (#${idx + 1})`, date: d, time, location, description, responses: {} });
+                });
+                closeModal('modal-new-session');
+                showToast(`已成功批量建立 ${dates.length} 場例行活動！`);
+                renderAll();
+                scheduleCloudSync(true);
+            }
+        }
+
+        function deleteSession(sessionId) {
+            const session = state.sessions.find(s => s.id === sessionId);
+            if (!session) return;
+            document.getElementById('confirm-title').textContent = '確認刪除活動？';
+            document.getElementById('confirm-message').textContent = `確定要刪除「${session.title} (${session.date})」嗎？此操作無法復原。`;
+            state.confirmCallback = () => {
+                state.sessions = state.sessions.filter(s => s.id !== sessionId);
+                state.expandedLeaderSessionIds = state.expandedLeaderSessionIds.filter(id => id !== sessionId);
+                showToast('已刪除該場活動');
+                renderAll();
+                scheduleCloudSync(false);
+            };
+            document.getElementById('modal-confirm').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openAddMemberModal() {
+            openEmailAuthModal('register');
+        }
+
+        Object.assign(window, {
+            switchRole, openEmailAuthModal, switchEmailAuthMode, toggleLeaderCodeInput,
+            handleEmailLogin, handleEmailRegister, logoutCurrentAccount, openAddMemberModal,
+            openEditTeamNameModal, handleUpdateTeamName, switchMemberTimeTab, switchLeaderTab,
+            switchLeaderTimeTab, toggleLeaderSessionExpand, toggleAllLeaderSessions,
+            openNewSessionModal, quickRsvp, openRsvpModal, closeModal, submitRsvp,
+            handleCategoryChange, switchSessionCreateMode, updateRecurringPreview,
+            handleCreateSession, setSessionBoats, deleteSession, setStatsCategoryFilter,
+            exportAttendanceToExcel, openEditMemberModal, confirmDeleteMember,
+            handleEditMemberSubmit, openLeaderNoteModal, leaderSetMemberStatus, submitLeaderNote
+        });
+
+        document.getElementById('btn-confirm-action').addEventListener('click', () => {
+            if (typeof state.confirmCallback === 'function') {
+                state.confirmCallback();
+                state.confirmCallback = null;
+            }
+            closeModal('modal-confirm');
+        });
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function formatDateChinese(dateStr) {
+            const days = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            if (isNaN(dateObj.getTime())) return dateStr;
+            return `${y}年${m}月${d}日 (${days[dateObj.getDay()]})`;
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 fade-in';
+            toast.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            initApp();
+        } else {
+            window.addEventListener('DOMContentLoaded', initApp);
+        }
+    </script>
+</body>
+</html>
